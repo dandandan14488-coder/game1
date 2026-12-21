@@ -154,5 +154,14 @@ for (const r of ROOMS) {
   check(`комната ${r.id} достижима`, n > 0, `клеток ${n}`);
 }
 
+console.log('--- высота интерактивных объектов ---');
+for (const it of world.interactables) {
+  const gs = world.groundBoxes
+    .filter((b) => it.pos.x >= b.min.x && it.pos.x <= b.max.x && it.pos.z >= b.min.z && it.pos.z <= b.max.z)
+    .map((b) => b.max.y);
+  const ok = gs.some((t) => Math.abs(it.pos.y - (t + 0.9)) <= 2.1);
+  check(`${it.type} ${it.id || ''} на достижимой высоте`, ok, `y=${it.pos.y.toFixed(2)} полы=${gs.join(',')}`);
+}
+
 console.log(fails === 0 ? '\nПРОХОДИМОСТЬ ОК' : `\nПРОВАЛЕНО: ${fails}`);
 process.exit(fails ? 1 : 0);

@@ -44,4 +44,5 @@ npm run dev      # http://localhost:5173
 ```bash
 node scripts/smoke.mjs   # тесты мира и физики (без браузера)
 node scripts/render.mjs  # программный рендер сцены в shots/*.png
+node scripts/reach.mjs    # проверка проходимости: ключи, записки, все комнаты
 ```
