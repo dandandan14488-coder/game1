@@ -648,7 +648,7 @@ export function buildWorld(scene) {
     kitchen() {
       solid(0.3, 10.3, 1.0, 13.7, 0, 0.9, '#6a6f78'); // столы
       solid(2.0, 13.2, 9.0, 13.7, 0, 0.9, '#6a6f78');
-      solid(10.0, 10.3, 11.6, 11.4, 0, 1.9, '#8a9099'); // холодильник
+      solid(10.0, 10.0, 11.6, 11.0, 0, 1.9, '#8a9099'); // холодильник
       solid(10.0, 12.0, 11.5, 13.5, 0, 0.9, '#5a6069');
     },
     lk3() { /* лестница */ },
@@ -702,7 +702,7 @@ export function buildWorld(scene) {
         pushGeo(buckets, '#e07a3a', ring);
       }
       // скамьи
-      solid(48.4, 4.0, 48.9, 9.0, 0, 0.45, '#4a3b2c', { cH: 0.7 });
+      solid(48.4, 3.0, 48.9, 7.4, 0, 0.45, '#4a3b2c', { cH: 0.7 });
       solid(48.4, 10.0, 48.9, 14.0, 0, 0.45, '#4a3b2c', { cH: 0.7 });
       // стенка-брусья
       for (let y = 0.5; y < 3; y += 0.45) put(59.7, 4, 59.9, 11, y, 0.09, '#8a6a4a', { solid: false, ground: false });
@@ -758,13 +758,13 @@ export function buildWorld(scene) {
       put(42.7, 26.7, 43.5, 27.5, 0.5, 0.9, '#3f7a4a', { solid: false, ground: false });
     },
     guard() {
-      solid(17.2, 33.6, 20.2, 34.5, 0, 0.8, '#5a4a3a');
+      solid(17.7, 33.4, 20.0, 34.2, 0, 0.8, '#5a4a3a');
       put(17.6, 34.4, 19.8, 34.5, 0.9, 0.6, '#7ad0ff', { emissive: '#3fa8dd', solid: false, ground: false });
       solid(17.9, 32.9, 18.7, 33.5, 0, 0.5, '#3c4250', { cH: 0.7 });
       solid(20.2, 36.2, 20.7, 37.6, 0, 1.9, '#4a5560');
     },
     cloak() {
-      for (const zz of [19.6, 22.4, 24.9]) {
+      for (const zz of [20.2, 22.6, 25.0]) {
         solid(26.0, zz, 34.0, zz + 0.1, 1.6, 0.08, '#8a9099', { solid: false, ground: false });
         for (let x = 26.4; x < 33.8; x += 0.55) {
           const col = (Math.round(x * 10) % 3 === 0) ? '#37414e' : (Math.round(x * 10) % 3 === 1) ? '#4d5a6b' : '#5a4a5a';
@@ -824,7 +824,7 @@ export function buildWorld(scene) {
       solid(5.6, 31.1, 8.4, 32.0, 0, 0.75, '#5a4a3a');
       solid(2.4, 30.5, 3.0, 31.0, 0, 0.45, '#3c4250', { cH: 0.7 });
       solid(6.4, 30.5, 7.0, 31.0, 0, 0.45, '#3c4250', { cH: 0.7 });
-      solid(10.4, 26.6, 11.6, 28.4, 0, 0.9, '#5a4a3a');
+      solid(10.4, 26.2, 11.6, 28.0, 0, 0.9, '#5a4a3a');
     },
     server() {
       for (const zz of [32.6, 34.2]) {

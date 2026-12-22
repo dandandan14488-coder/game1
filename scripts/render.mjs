@@ -217,6 +217,18 @@ const views = [
   { n: 'd11_sklad_open', p: [44.6, 1.7, 25.6], t: [49, 1.3, 30.5], open: 'sklad' },
   { n: 'd12_main_open', p: [27.2, 1.7, 33.4], t: [31.5, 1.2, 38.6], open: 'main' },
   { n: 'd13_server_open', p: [15.4, 5.2, 37.2], t: [9.5, 4.8, 32.6], open: 'server' },
+  { n: 'd14_f2_teachers_door', p: [30, 5.1, 15.2], t: [30, 4.5, 19.5] },
+  { n: 'd15_f2_west_door', p: [14.2, 5.1, 17], t: [10.5, 4.5, 17] },
+  { n: 'd16_f2_lk3_landing', p: [10.4, 5.1, 15.2], t: [13.5, 4.4, 17.5] },
+  { n: 'd17_f2_gallery', p: [13.5, 5.1, 16], t: [40, 4.6, 16] },
+  { n: 'p_f2_north', pp: [30, 3.5, 15.5], py: 0 },
+  { n: 'p_f2_west', pp: [14.5, 3.5, 23], py: -Math.PI / 2 },
+  { n: 'p_f2_gallery', pp: [30, 3.5, 34], py: Math.PI },
+  { n: 'top_f2', p: [30, 45, 19], t: [30, 0, 19], top: true },
+  { n: 'p_gal_west_n', pp: [19, 3.5, 30], py: Math.PI },
+  { n: 'p_gal_east_n', pp: [40, 3.5, 30], py: Math.PI },
+  { n: 'p_lk3_top_e', pp: [10.6, 3.5, 15.4], py: Math.PI / 2 },
+  { n: 'p_lkv_top_w', pp: [49.4, 3.5, 16.4], py: -Math.PI / 2 },
 ];
 fs.mkdirSync('shots', { recursive: true });
 const player = new Player(world);
@@ -229,7 +241,20 @@ for (const v of views) {
       for (const lf of dr.leaves) lf.g.rotation.y = lf.t;
     }
   }
-  if (v.player) {
+  if (v.top) {
+    for (const m of world.group.children) {
+      if (!m.isMesh) continue;
+      m.geometry.computeBoundingBox();
+      if (m.geometry.boundingBox.min.y > 6.4) m.visible = false;
+    }
+  }
+  if (v.pp) {
+    player.pos.set(v.pp[0], v.pp[1], v.pp[2]);
+    player.yaw = v.py || 0;
+    player.pitch = -0.05;
+    player.fp = true;
+    player.updateCamera(cam);
+  } else if (v.player) {
     player.fp = !!v.fp;
     player.updateCamera(cam);
   } else {

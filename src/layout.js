@@ -29,7 +29,7 @@ export const ROOMS = [
   { id: 'kitchen', name: 'Кухня / раздача', f: 0, x0: 0, z0: 10, x1: 12, z1: 14, cat: 'canteen',
     doors: [{ side: 'N', at: 6, w: 2.4, arch: true }, { side: 'E', at: 12, w: 1.4 }] },
   { id: 'lk3', name: 'ЛК-3 · зап. лестница', f: 0, x0: 0, z0: 14, x1: 12, z1: 20, cat: 'service',
-    doors: [{ side: 'E', at: 17, w: 1.8 }] },
+    doors: [{ side: 'E', at: 15.4, w: 1.8 }] },
   { id: 'a101', name: 'Ауд. 101 · Химия', f: 0, x0: 0, z0: 20, x1: 12, z1: 26, cat: 'lab',
     doors: [{ side: 'E', at: 23, w: 1.6 }] },
   { id: 'a102', name: 'Ауд. 102 · Физика', f: 0, x0: 0, z0: 26, x1: 12, z1: 32, cat: 'lab',
@@ -42,7 +42,7 @@ export const ROOMS = [
   { id: 'sport', name: 'Спортзал', f: 0, x0: 48, z0: 0, x1: 60, z1: 15, cat: 'sport', h: 7,
     doors: [{ side: 'W', at: 9, w: 2.4 }] },
   { id: 'lkv', name: 'ЛК-В · вост. лестница', f: 0, x0: 48, z0: 15, x1: 60, z1: 21, cat: 'service',
-    doors: [{ side: 'W', at: 18, w: 1.8 }] },
+    doors: [{ side: 'W', at: 16.4, w: 1.8 }] },
   { id: 'dress', name: 'Раздевалки и душевые', f: 0, x0: 48, z0: 21, x1: 60, z1: 27, cat: 'service',
     doors: [{ side: 'W', at: 24, w: 1.6 }] },
   { id: 'sklad', name: 'Склад / инвентарь', f: 0, x0: 48, z0: 27, x1: 60, z1: 32, cat: 'service',
@@ -75,7 +75,7 @@ export const ROOMS = [
   { id: 'assembly', name: 'Актовый зал', f: 1, x0: 0, z0: 0, x1: 12, z1: 14, cat: 'assembly',
     doors: [{ side: 'E', at: 7, w: 2.4 }] },
   { id: 'lk3u', name: 'ЛК-3 (зап. лестница)', f: 1, x0: 0, z0: 14, x1: 12, z1: 20, cat: 'service',
-    doors: [{ side: 'E', at: 17, w: 1.8 }] },
+    doors: [{ side: 'E', at: 15.4, w: 1.8 }] },
   { id: 'a201', name: 'Ауд. 201 · ИГ-кабинет', f: 1, x0: 0, z0: 20, x1: 12, z1: 26, cat: 'lab',
     doors: [{ side: 'E', at: 23, w: 1.6 }] },
   { id: 'library', name: 'Библиотека и читальный зал', f: 1, x0: 0, z0: 26, x1: 12, z1: 32, cat: 'classroom',
@@ -86,7 +86,7 @@ export const ROOMS = [
     doors: [{ side: 'E', at: 36.5, w: 1.4 }] },
 
   { id: 'lkvu', name: 'ЛК-В (вост. лестница)', f: 1, x0: 48, z0: 15, x1: 60, z1: 21, cat: 'service',
-    doors: [{ side: 'W', at: 18, w: 1.8 }] },
+    doors: [{ side: 'W', at: 16.4, w: 1.8 }] },
   { id: 'a203', name: 'Ауд. 203 · История', f: 1, x0: 48, z0: 21, x1: 60, z1: 27, cat: 'classroom',
     doors: [{ side: 'W', at: 24, w: 1.6 }] },
   { id: 'a204', name: 'Ауд. 204 · Математика', f: 1, x0: 48, z0: 27, x1: 60, z1: 33, cat: 'classroom',
@@ -95,11 +95,11 @@ export const ROOMS = [
     doors: [{ side: 'W', at: 35.5, w: 1.4, locked: true, keyId: 'hory' }] },
 
   { id: 'a202', name: 'Ауд. 202 · Яз. язык', f: 1, x0: 16, z0: 18, x1: 25, z1: 26, cat: 'classroom',
-    doors: [{ side: 'N', at: 20.5, w: 1.6 }] },
+    doors: [{ side: 'N', at: 20.5, w: 1.6 }, { side: 'S', at: 20.5, w: 1.6 }] },
   { id: 'teachers', name: 'Учительская / диспетчерская', f: 1, x0: 25, z0: 18, x1: 35, z1: 26, cat: 'admin',
-    doors: [{ side: 'N', at: 30, w: 1.6 }] },
+    doors: [{ side: 'N', at: 30, w: 1.6 }, { side: 'E', at: 22, w: 1.4 }] },
   { id: 'director', name: 'Кабинет директора', f: 1, x0: 35, z0: 18, x1: 44, z1: 26, cat: 'admin',
-    doors: [{ side: 'N', at: 39.5, w: 1.6 }] },
+    doors: [{ side: 'N', at: 39.5, w: 1.6 }, { side: 'S', at: 42.5, w: 1.6 }] },
 ];
 
 // Открытые коридоры (сквозные, 4 м)
