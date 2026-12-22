@@ -93,6 +93,7 @@ export function buildWorld(scene) {
   const signTextures = [];
 
   const mat4 = new THREE.Matrix4();
+  let yOff = 0; // сдвиг по этажу для мебели (0 — строительные конструкции)
 
   function pushGeo(map, key, geo) {
     if (!map.has(key)) map.set(key, []);
@@ -101,6 +102,7 @@ export function buildWorld(scene) {
 
   // Прямоугольник по диагонали (x0,z0)-(x1,z1), низ y0, высота h
   function put(x0, z0, x1, z1, y0, h, color, opts = {}) {
+    y0 += yOff;
     const w = Math.abs(x1 - x0), d = Math.abs(z1 - z0);
     if (w < 0.0001 || d < 0.0001 || h < 0.0001) return null;
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, cy = y0 + h / 2;
@@ -284,25 +286,27 @@ export function buildWorld(scene) {
   // ---------- Лестницы ----------
   for (const st of STAIRS) {
     const rise = (st.topY - st.floorY) / st.steps;
-    for (let i = 0; i < st.steps; i++) {
-      const a = st.dir > 0 ? st.x0 + i * st.depth : st.x0 - (i + 1) * st.depth;
-      const b = a + st.depth;
-      const top = st.floorY + (i + 1) * rise;
-      put(a, st.z, b, st.z + st.width, st.floorY, top - st.floorY, '#454b57', { solid: true });
-    }
-    // перила с двух сторон
     const run = st.steps * st.depth;
     const xEnd = st.dir > 0 ? st.x0 + run : st.x0 - run;
+
+    // ступени (сплошные — боковина выглядит как единый марш)
+    for (let i = 0; i < st.steps; i++) {
+      const a = st.dir > 0 ? st.x0 + i * st.depth : st.x0 - (i + 1) * st.depth;
+      const top = st.floorY + (i + 1) * rise;
+      put(a, st.z, a + st.depth, st.z + st.width, st.floorY, top - st.floorY, '#454b57', { solid: true });
+    }
+
+    // перила: наклонный поручень + стойки по ступеням
     const ang = Math.atan2(st.topY - st.floorY, run) * (st.dir > 0 ? 1 : -1);
-    for (const zz of [st.z - 0.08, st.z + st.width + 0.08]) {
-      const rail = new THREE.BoxGeometry(run + 0.3, 0.07, 0.07);
+    for (const zz of [st.z - 0.09, st.z + st.width + 0.09]) {
+      const rail = new THREE.BoxGeometry(run + 0.5, 0.08, 0.08);
       rail.rotateZ(ang);
-      rail.translate((st.x0 + xEnd) / 2, (st.floorY + st.topY) / 2 + 1.0, zz);
-      pushGeo(buckets, '#8b929e', rail);
-      for (let i = 0; i <= st.steps; i += 4) {
+      rail.translate((st.x0 + xEnd) / 2, (st.floorY + st.topY) / 2 + 1.02, zz);
+      pushGeo(buckets, '#9aa2ae', rail);
+      for (let i = 0; i <= st.steps; i += 3) {
         const px = st.dir > 0 ? st.x0 + i * st.depth : st.x0 - i * st.depth;
-        const py = st.floorY + i * rise;
-        put(px - 0.03, zz - 0.03, px + 0.03, zz + 0.03, py, 1.0, '#8b929e', { solid: false, ground: false });
+        const stepTop = st.floorY + Math.min(i + 1, st.steps) * rise;
+        put(px - 0.035, zz - 0.035, px + 0.035, zz + 0.035, stepTop, 1.0, '#9aa2ae', { solid: false, ground: false });
       }
     }
   }
@@ -368,6 +372,18 @@ export function buildWorld(scene) {
     const a = d.at - w / 2, b = d.at + w / 2;
     const leafColor = d.locked ? '#6e3530' : d.main ? '#4e5a68' : '#6b5744';
 
+    // направление наружу (в коридор) и «в комнату»
+    const outX = s.axis === 'x' ? s.out : 0;
+    const outZ = s.axis === 'z' ? s.out : 0;
+    const dIn = { x: -outX, z: -outZ }; // в комнату
+
+    // Петлю выносим на внутреннюю (комнатную) грань стены, а створку в ней —
+    // на ту же величину назад. Закрытая створка остаётся по центру проёма,
+    // а распахнутая ложится вплотную к стене и не тонет в её текстуре.
+    const hingeOff = WALL_T / 2 + 0.012;
+    const hX = s.axis === 'x' ? dIn.x * hingeOff : 0;
+    const hZ = s.axis === 'z' ? dIn.z * hingeOff : 0;
+
     // створки (обычные — распахнуты, запертые — закрыты)
     const leaves = [];
     const mkLeaf = (edge, width) => {
@@ -375,19 +391,19 @@ export function buildWorld(scene) {
       const dirToOther = edge === a ? 1 : -1;
       let mesh;
       if (s.axis === 'x') {
-        hinge.position.set(s.pos, y0, edge);
+        hinge.position.set(s.pos + hX, y0, edge);
         mesh = new THREE.Mesh(
           new THREE.BoxGeometry(0.05, h - 0.06, width),
           new THREE.MeshLambertMaterial({ color: leafColor }),
         );
-        mesh.position.set(0, (h - 0.06) / 2, dirToOther * width / 2);
+        mesh.position.set(-hX, (h - 0.06) / 2, dirToOther * width / 2);
       } else {
-        hinge.position.set(edge, y0, s.pos);
+        hinge.position.set(edge, y0, s.pos + hZ);
         mesh = new THREE.Mesh(
           new THREE.BoxGeometry(width, h - 0.06, 0.05),
           new THREE.MeshLambertMaterial({ color: leafColor }),
         );
-        mesh.position.set(dirToOther * width / 2, (h - 0.06) / 2, 0);
+        mesh.position.set(dirToOther * width / 2, (h - 0.06) / 2, -hZ);
       }
       hinge.add(mesh);
       group.add(hinge);
@@ -395,10 +411,6 @@ export function buildWorld(scene) {
       return { hinge, dirToOther, mesh };
     };
 
-    // направление наружу (в коридор) и «в комнату»
-    const outX = s.axis === 'x' ? s.out : 0;
-    const outZ = s.axis === 'z' ? s.out : 0;
-    const dIn = { x: -outX, z: -outZ }; // в комнату
     const openAngle = (leaf) => {
       let c;
       if (s.axis === 'x') c = { x: 0, z: leaf.dirToOther };
@@ -411,7 +423,7 @@ export function buildWorld(scene) {
       const l1 = mkLeaf(a, half);
       const l2 = mkLeaf(b, half);
       const door = {
-        id: 'main', name: 'Главный вход', locked: false, open: false, angle: 0, target: 0,
+        id: 'main', name: 'Главный вход', locked: false, open: false, p: 0, target: 0, angle: 0,
         leaves: [
           { g: l1.hinge, t: openAngle(l1) },
           { g: l2.hinge, t: openAngle(l2) },
@@ -435,7 +447,7 @@ export function buildWorld(scene) {
       const ang = openAngle(leaf);
       if (d.locked) {
         const door = {
-          id: d.keyId, name: r.name, locked: true, keyId: d.keyId, open: false, angle: 0, target: 0,
+          id: d.keyId, name: r.name, locked: true, keyId: d.keyId, open: false, p: 0, target: 0, angle: 0,
           leaves: [{ g: leaf.hinge, t: ang }], collider: null,
         };
         const cb = s.axis === 'x'
@@ -457,7 +469,26 @@ export function buildWorld(scene) {
           label: `открыть (${r.name})`,
         });
       } else {
-        leaf.hinge.rotation.y = ang; // распахнута
+        // обычная дверь: распахнута на старте, но игрок может закрыть/открыть её
+        leaf.hinge.rotation.y = ang;
+        const door = {
+          id: `${r.id}:${d.side}:${d.at}`, name: r.name, locked: false,
+          open: true, p: 1, target: 1, angle: ang,
+          leaves: [{ g: leaf.hinge, t: ang }], collider: null,
+        };
+        const cb = s.axis === 'x'
+          ? new THREE.Box3(new THREE.Vector3(s.pos - 0.1, y0, a), new THREE.Vector3(s.pos + 0.1, y0 + h, b))
+          : new THREE.Box3(new THREE.Vector3(a, y0, s.pos - 0.1), new THREE.Vector3(b, y0 + h, s.pos + 0.1));
+        door.collider = { box: cb, active: false };
+        colliders.push(door.collider);
+        doors.push(door);
+        // точка взаимодействия — в проёме, чтобы дверь открывалась с обеих сторон
+        const px = s.axis === 'x' ? s.pos : d.at;
+        const pz = s.axis === 'x' ? d.at : s.pos;
+        interactables.push({
+          type: 'door', door, pos: new THREE.Vector3(px, y0 + 1, pz), radius: 2.2,
+          label: `открыть: ${r.name}`,
+        });
       }
     }
 
@@ -514,45 +545,71 @@ export function buildWorld(scene) {
   windowsFor('z', 38, 1, 60);
 
   // ---------- Освещение (лампы-плашки) ----------
-  function lampRect(x0, z0, x1, z1, y) {
+  // Потолки: низ плиты перекрытия (3.35) и низ крыши (7.0).
+  // Лампы вешаем только туда, где над точкой реально есть потолок.
+  const ceilings = [];
+  for (const [x0, z0, x1, z1] of decompose(0, 0, 60, 38, SLAB_HOLES)) {
+    ceilings.push({ x0, z0, x1, z1, y: FLOOR_H - 0.15 });
+  }
+  const roofOpenings = [...ROOF_HOLES, ...SLAB_HOLES.filter((h) => h.x0 === 22.5 || h.x0 === 24)];
+  for (const [x0, z0, x1, z1] of decompose(0, 0, 60, 38, roofOpenings)) {
+    ceilings.push({ x0, z0, x1, z1, y: 7 });
+  }
+  function ceilY(x, z, minY) {
+    let best = null;
+    for (const c of ceilings) {
+      if (x < c.x0 || x > c.x1 || z < c.z0 || z > c.z1) continue;
+      if (c.y < minY) continue;
+      if (best === null || c.y < best) best = c.y;
+    }
+    return best;
+  }
+
+  function lampRect(x0, z0, x1, z1, f) {
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     const horiz = (x1 - x0) >= (z1 - z0);
     const w = horiz ? Math.min(4, (x1 - x0) * 0.5) : 1.1;
     const d = horiz ? 1.1 : Math.min(4, (z1 - z0) * 0.5);
-    put(cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, y - 0.03, 0.06, '#ffe7c4', { emissive: '#ffe7c4', solid: false, ground: false });
+    const cy = ceilY(cx, cz, f * FLOOR_H + 2.5);
+    if (cy === null) return; // над проёмом — лампу не вешаем
+    put(cx - w / 2, cz - d / 2, cx + w / 2, cz + d / 2, cy - 0.06, 0.06, '#ffe7c4',
+      { emissive: '#ffe7c4', solid: false, ground: false });
   }
   for (const c of CORRIDORS) {
-    const y = c.f * FLOOR_H + 3.28;
     const horiz = (c.x1 - c.x0) >= (c.z1 - c.z0);
-    if (horiz) for (let x = c.x0 + 3; x < c.x1; x += 6) lampRect(x - 1, c.z0 + 1.2, x + 1, c.z1 - 1.2, y);
-    else for (let z = c.z0 + 3; z < c.z1; z += 6) lampRect(c.x0 + 1.2, z - 1, c.x1 - 1.2, z + 1, y);
+    if (horiz) for (let x = c.x0 + 3; x < c.x1; x += 6) lampRect(x - 1, c.z0 + 1.2, x + 1, c.z1 - 1.2, c.f);
+    else for (let z = c.z0 + 3; z < c.z1; z += 6) lampRect(c.x0 + 1.2, z - 1, c.x1 - 1.2, z + 1, c.f);
   }
   for (const r of ROOMS) {
     if (r.id === 'court') continue;
-    const y = r.f === 0 ? 3.28 : 6.88;
     const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2;
-    put(cx - 0.9, cz - 0.35, cx + 0.9, cz + 0.35, y - 0.03, 0.06, '#ffe7c4', { emissive: '#ffe7c4', solid: false, ground: false });
+    const w = Math.min(1.8, (r.x1 - r.x0) * 0.3), d = Math.min(0.7, (r.z1 - r.z0) * 0.2);
+    lampRect(cx - w, cz - d, cx + w, cz + d, r.f);
     if ((r.x1 - r.x0) > 8) {
-      put(cx - 3.5, cz - 0.35, cx - 1.7, cz + 0.35, y - 0.03, 0.06, '#ffe7c4', { emissive: '#ffe7c4', solid: false, ground: false });
-      put(cx + 1.7, cz - 0.35, cx + 3.5, cz + 0.35, y - 0.03, 0.06, '#ffe7c4', { emissive: '#ffe7c4', solid: false, ground: false });
+      lampRect(cx - 3.5, cz - d, cx - 1.7, cz + d, r.f);
+      lampRect(cx + 1.7, cz - d, cx + 3.5, cz + d, r.f);
     }
   }
 
-  // Точечные источники
+  // Точечные источники: только в крупных помещениях, на уровне потолка
   const pointDefs = [
-    [30, 3.1, 34, '#ffd9a8', 26, 14],
-    [30, 3.1, 16, '#ffd9a8', 24, 14],
-    [14, 3.1, 23, '#ffd9a8', 22, 13],
-    [46, 3.1, 23, '#ffd9a8', 22, 13],
-    [30, 6.6, 16, '#ffd9a8', 24, 14],
-    [14, 6.6, 25, '#ffd9a8', 20, 12],
-    [46, 6.6, 30, '#ffd9a8', 20, 12],
-    [30, 3.2, 44, '#cfe0ff', 18, 16],
-    [6, 5.3, 33.5, '#5588ff', 10, 8],
+    [30, 34, 0, '#ffd9a8', 26, 14], // фойе (второй свет)
+    [30, 16, 0, '#ffd9a8', 24, 14], // северный коридор
+    [14, 23, 0, '#ffd9a8', 22, 13], // западный коридор
+    [46, 23, 0, '#ffd9a8', 22, 13], // восточный коридор
+    [30, 22, 0, '#ffd9a8', 20, 11], // гардероб
+    [30, 16, 1, '#ffd9a8', 24, 14],
+    [14, 25, 1, '#ffd9a8', 20, 12],
+    [46, 30, 1, '#ffd9a8', 20, 12],
+    [6, 7, 1, '#ffd9a8', 22, 12],   // актовый зал
+    [54, 7, 0, '#ffd9a8', 24, 12],  // спортзал (двойной свет)
+    [6, 29, 1, '#ffd9a8', 20, 11],  // библиотека
   ];
-  for (const [x, y, z, c, int, dist] of pointDefs) {
+  for (const [x, z, f, c, int, dist] of pointDefs) {
+    const cy = ceilY(x, z, f * FLOOR_H + 2.5);
+    if (cy === null) continue;
     const l = new THREE.PointLight(c, int, dist, 2);
-    l.position.set(x, y, z);
+    l.position.set(x, cy - 0.35, z);
     group.add(l);
     lights.push(l);
   }
@@ -612,17 +669,20 @@ export function buildWorld(scene) {
       solid(0.4, 30.6, 2.4, 31.5, 0, 1.2, '#4a5560');
     },
     med() {
-      solid(0.5, 32.6, 2.5, 34.6, 0, 0.6, '#d8dde4'); // кушетка
-      solid(3.2, 32.3, 5.0, 32.9, 0, 0.9, '#c5ccd4');
-      solid(8.8, 32.4, 9.0, 35.2, 0, 2.0, '#aeb6c0'); // перегородка
-      solid(10.4, 34.6, 11.6, 35.2, 0, 0.85, '#c5ccd4');
+      solid(0.5, 32.5, 2.6, 34.6, 0, 0.6, '#d8dde4'); // кушетка у зап. стены
+      solid(3.4, 32.4, 5.2, 33.0, 0, 0.9, '#c5ccd4'); // столик
+      solid(8.6, 32.3, 11.4, 32.9, 0, 2.0, '#aeb6c0'); // шкаф у сев. стены
+      solid(9.2, 34.4, 11.4, 35.2, 0, 0.85, '#c5ccd4'); // тумба у юж. стены
+      put(0.6, 34.7, 2.4, 35.2, 1.2, 0.9, '#7a828c', { solid: false, ground: false }); // экран
     },
     wc0() {
-      solid(5.9, 35.8, 6.1, 37.8, 0, 2.0, '#7a828c');
-      solid(0.4, 35.7, 5.6, 36.2, 0, 0.85, '#b9c0c9'); // раковины
-      solid(6.4, 35.7, 11.6, 36.2, 0, 0.85, '#b9c0c9');
-      solid(0.5, 37.0, 3.5, 37.6, 0, 1.9, '#5a6069'); // кабинки
-      solid(8.5, 37.0, 11.5, 37.6, 0, 1.9, '#5a6069');
+      // кабинки у западной стены — проход от двери свободен
+      for (let i = 0; i < 3; i++) {
+        const zz = 35.75 + i * 0.72;
+        solid(0.12, zz, 1.7, zz + 0.1, 0, 1.9, '#5a6069', { ground: false });
+        solid(1.6, zz, 1.72, zz + 0.72, 0, 1.9, '#6a7280', { ground: false });
+      }
+      solid(3.0, 37.45, 11.6, 37.9, 0, 0.85, '#b9c0c9'); // раковины
     },
     sport() {
       // разметка
@@ -756,8 +816,8 @@ export function buildWorld(scene) {
         solid(1.4, zz, 9.4, zz + 0.9, 0, 2.1, '#4a3a2a');
         for (let x = 1.6; x < 9.2; x += 0.34) {
           const c = bookColors[Math.round(x * 10 + zz) % bookColors.length];
-          solid(x, zz + 0.05, x + 0.26, zz + 0.3, 0.5, 0.55, c, { ground: false });
-          solid(x, zz + 0.05, x + 0.26, zz + 0.3, 1.2, 0.55, c, { ground: false });
+          put(x, zz + 0.05, x + 0.26, zz + 0.3, 0.5, 0.55, c, { solid: false, ground: false });
+          put(x, zz + 0.05, x + 0.26, zz + 0.3, 1.2, 0.55, c, { solid: false, ground: false });
         }
       }
       solid(1.6, 31.1, 4.4, 32.0, 0, 0.75, '#5a4a3a');
@@ -777,11 +837,12 @@ export function buildWorld(scene) {
       }
     },
     wc1() {
-      solid(5.9, 35.6, 6.1, 37.8, 0, 2.0, '#7a828c');
-      solid(0.4, 35.5, 5.6, 36.0, 0, 0.85, '#b9c0c9');
-      solid(6.4, 35.5, 11.6, 36.0, 0, 0.85, '#b9c0c9');
-      solid(0.5, 36.9, 3.5, 37.5, 0, 1.9, '#5a6069');
-      solid(8.5, 36.9, 11.5, 37.5, 0, 1.9, '#5a6069');
+      for (let i = 0; i < 3; i++) {
+        const zz = 35.75 + i * 0.72;
+        solid(0.12, zz, 1.7, zz + 0.1, 0, 1.9, '#5a6069', { ground: false });
+        solid(1.6, zz, 1.72, zz + 0.72, 0, 1.9, '#6a7280', { ground: false });
+      }
+      solid(3.0, 37.45, 11.6, 37.9, 0, 0.85, '#b9c0c9');
     },
     lk3u() {}, lkvu() {},
     a202() {
@@ -930,7 +991,11 @@ export function buildWorld(scene) {
   for (const r of ROOMS) {
     if (r.id === 'court') continue;
     const fn = furn[r.id];
-    if (fn) fn();
+    if (fn) {
+      yOff = r.f * FLOOR_H; // мебель ставим на свой этаж
+      fn();
+      yOff = 0;
+    }
   }
   courtyard();
   grounds();

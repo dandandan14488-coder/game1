@@ -20,6 +20,15 @@ scene.fog = new THREE.FogExp2('#141a26', 0.0075);
 
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 400);
 
+// ---- фонарик (спотлайт, закреплён на камере) ----
+const flashlight = new THREE.SpotLight('#ffe6bd', 0, 34, 0.62, 0.55, 1.35);
+flashlight.position.set(0.14, -0.18, 0.04);
+flashlight.target.position.set(0, -0.06, -1);
+camera.add(flashlight);
+camera.add(flashlight.target);
+scene.add(camera);
+let torchOn = false;
+
 // ---- небо (градиент) ----
 {
   const cv = document.createElement('canvas');
@@ -89,6 +98,12 @@ document.addEventListener('keydown', (e) => {
     hud.showToast(player.fp ? 'Вид от первого лица' : 'Вид от третьего лица', 1600);
     return;
   }
+  if (e.code === 'KeyL' && isLocked()) {
+    torchOn = !torchOn;
+    flashlight.intensity = torchOn ? 22 : 0;
+    hud.showToast(torchOn ? 'Фонарик включён' : 'Фонарик выключен', 1200);
+    return;
+  }
   if (e.code === 'KeyE' && isLocked()) {
     interact();
     return;
@@ -155,7 +170,7 @@ function findInteract() {
   for (const it of world.interactables) {
     if (it.type === 'key' && hud.foundKeys.has(it.id)) continue;
     if (it.type === 'note' && hud.foundNotes.has(it.id)) continue;
-    if (it.type === 'door' && it.door.open) continue;
+    // двери можно и закрыть, поэтому открытые тоже в списке
     const dx = it.pos.x - px, dz = it.pos.z - pz, dy = it.pos.y - py;
     if (Math.abs(dy) > 2.1) continue;
     const d = Math.hypot(dx, dz);
@@ -166,9 +181,10 @@ function findInteract() {
 
 function doorLabel(it) {
   const dr = it.door;
-  if (dr.locked) return `открыть: ${dr.name}`;
-  if (dr.id === 'main') return 'открыть главный вход';
-  return `открыть: ${dr.name}`;
+  const verb = dr.open ? 'закрыть' : 'открыть';
+  if (dr.locked && !dr.open) return `открыть: ${dr.name} (нужен ключ)`;
+  if (dr.id === 'main') return dr.open ? 'закрыть главный вход' : 'открыть главный вход';
+  return `${verb}: ${dr.name}`;
 }
 
 function interact() {
@@ -189,20 +205,22 @@ function interact() {
     hud.showToast(it.note.text, 7000);
   } else if (it.type === 'door') {
     const dr = it.door;
-    if (dr.locked && !hud.foundKeys.has(dr.keyId)) {
+    if (dr.locked && !dr.open && !hud.foundKeys.has(dr.keyId)) {
       const key = KEYS.find((k) => k.id === dr.keyId);
       sfx.buzz();
       hud.showToast(`🔒 Заперто. ${key.name} — он в комнате «${key.room}».`);
       return;
     }
-    dr.open = true;
-    dr.targetP = 1;
-    dr.collider.active = false;
+    dr.open = !dr.open;
+    dr.target = dr.open ? 1 : 0;
+    dr.collider.active = !dr.open;
     sfx.openDoor();
-    if (dr.locked) {
+    if (dr.locked && dr.open) {
       hud.openedDoors.add(dr.keyId);
       sfx.unlock();
       hud.showToast(`🔓 ${dr.name} — открыта!`);
+    } else if (!dr.locked) {
+      hud.showToast(dr.open ? `🚪 ${dr.name} — открыта` : `🚪 ${dr.name} — закрыта`, 1400);
     }
   }
 }
@@ -228,12 +246,13 @@ function animate() {
   character.root.rotation.y += dy * Math.min(1, dt * 10);
   character.update(dt, state);
 
-  // анимация дверей
+  // анимация дверей (открытие и закрытие)
   for (const dr of world.doors) {
-    if (dr.open && dr.p !== 1) {
-      dr.p = dr.p ?? 0;
-      dr.p = Math.min(1, dr.p + dt * 2.4);
-      if (dr.p >= 1) dr.p = 1;
+    if (dr.p === undefined) dr.p = dr.open ? 1 : 0;
+    const target = dr.open ? 1 : 0;
+    if (dr.p !== target) {
+      dr.p += Math.sign(target - dr.p) * dt * 2.4;
+      if ((target === 1 && dr.p > 1) || (target === 0 && dr.p < 0)) dr.p = target;
       for (const lf of dr.leaves) lf.g.rotation.y = dr.p * lf.t;
     }
   }

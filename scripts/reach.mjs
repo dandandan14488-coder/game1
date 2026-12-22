@@ -101,9 +101,9 @@ function bfs(grid, sx, sz, doorsOpen = false) {
       for (const k of [0.25, 0.5, 0.75, 1]) {
         const px = cx + (cellX(ni) - cx) * k, pz = cz + (cellZ(nj) - cz) * k;
         const pf = groundTopAt(px, pz, Math.max(ct, nt) + STEP);
-        if (pf === -Infinity || blockedAt(px, pz, pf, doorsOpen)) { ok = false; break; }
-      }
-      if (!ok) continue;
+        if (pf === -Infinity) { ok = false; break; }
+        if (blockedAt(px, pz, pf, doorsOpen)) { ok = false; break; }
+      }      if (!ok) continue;
       seen[n] = 1;
       q.push(n);
     }
@@ -111,10 +111,20 @@ function bfs(grid, sx, sz, doorsOpen = false) {
   return seen;
 }
 
-function reachable(grid, seen, x, z, r = 1.2) {
-  const i0 = Math.max(0, Math.floor((x - r - X0) / CELL)), i1 = Math.min(NX - 1, Math.floor((x + r - X0) / CELL));
-  const j0 = Math.max(0, Math.floor((z - r - Z0) / CELL)), j1 = Math.min(NZ - 1, Math.floor((z + r - Z0) / CELL));
-  for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) if (seen[idx(i, j)]) return true;
+// Достижность в терминах игры: есть ли достижимая клетка в радиусе интерактивности.
+// (Высоту проверяем отдельно по реальным groundBoxes — grid.top там может быть
+//  плитой следующего этажа, что давало ложные срабатывания.)
+function reachable(grid, seen, it) {
+  const r = it.radius;
+  const i0 = Math.max(0, Math.floor((it.pos.x - r - X0) / CELL)), i1 = Math.min(NX - 1, Math.floor((it.pos.x + r - X0) / CELL));
+  const j0 = Math.max(0, Math.floor((it.pos.z - r - Z0) / CELL)), j1 = Math.min(NZ - 1, Math.floor((it.pos.z + r - Z0) / CELL));
+  for (let j = j0; j <= j1; j++) {
+    for (let i = i0; i <= i1; i++) {
+      if (!seen[idx(i, j)]) continue;
+      const dx = cellX(i) - it.pos.x, dz = cellZ(j) - it.pos.z;
+      if (Math.hypot(dx, dz) < r) return true;
+    }
+  }
   return false;
 }
 
@@ -136,9 +146,11 @@ function check(name, cond, extra = '') {
 console.log('--- проходимость (двери закрыты) ---');
 const g1 = buildGrid(false);
 const s1 = bfs(g1, START.pos[0], START.pos[2]);
-console.log("reachable cells:", s1.reduce((a,b)=>a+b,0), "free cells:", g1.free.reduce((a,b)=>a+b,0));
-for (const k of KEYS) check(`ключ «${k.name}» достижим`, reachable(g1, s1, k.pos[0], k.pos[2]));
-for (const n of NOTES) check(`записка ${n.id} достижима`, reachable(g1, s1, n.pos[0], n.pos[2], 1.4));
+console.log(`  достижимо клеток: ${s1.reduce((a, b) => a + b, 0)} / ${g1.free.reduce((a, b) => a + b, 0)}`);
+for (const it of world.interactables) {
+  if (it.type !== 'key' && it.type !== 'note') continue;
+  check(`${it.type === 'key' ? 'ключ' : 'записка'} ${it.id} достижим(а)`, reachable(g1, s1, it));
+}
 
 console.log('--- проходимость (запертые двери открыты) ---');
 const g2 = buildGrid(true);

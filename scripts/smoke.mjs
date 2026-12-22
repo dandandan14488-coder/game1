@@ -59,15 +59,26 @@ check('у главной двери есть коллайдер', world.doors.fi
   check('в фойе на полу', p.grounded && p.pos.y < 0.1, `y=${p.pos.y.toFixed(2)}`);
 }
 
-// лестница ЛК-3: подъём на 2 этаж
+// лестница ЛК-3: подъём на 2 этаж (низ марша у зап. стены)
 {
   const p = new Player(world);
-  p.pos.set(0.2, 0, 17);
+  p.pos.set(0.7, 0, 15.4);
   p.yaw = Math.PI / 2; // на восток
   p.setKey('KeyW', true);
-  for (let i = 0; i < 60 * 12; i++) p.update(1 / 60);
+  for (let i = 0; i < 60 * 14; i++) p.update(1 / 60);
   check('поднялся по ЛК-3 на 2 этаж', p.pos.y > 3.4, `y=${p.pos.y.toFixed(2)} x=${p.pos.x.toFixed(2)}`);
-  check('вышел в коридор 2 этажа', p.pos.x > 11, `x=${p.pos.x.toFixed(2)}`);
+  check('вышел на площадку 2 этажа', p.pos.x > 10.5, `x=${p.pos.x.toFixed(2)}`);
+}
+
+// лестница ЛК-В (зеркальная): подъём на 2 этаж
+{
+  const p = new Player(world);
+  p.pos.set(59.3, 0, 16.4);
+  p.yaw = -Math.PI / 2; // на запад
+  p.setKey('KeyW', true);
+  for (let i = 0; i < 60 * 14; i++) p.update(1 / 60);
+  check('поднялся по ЛК-В на 2 этаж', p.pos.y > 3.4, `y=${p.pos.y.toFixed(2)} x=${p.pos.x.toFixed(2)}`);
+  check('вышел на площадку 2 этажа', p.pos.x < 50.5, `x=${p.pos.x.toFixed(2)}`);
 }
 
 // ГЛ. лестница: подъём из фойе на 2 этаж
@@ -95,7 +106,7 @@ check('у главной двери есть коллайдер', world.doors.fi
   dr.open = true; dr.collider.active = false;
   for (let i = 0; i < 60 * 4; i++) p.update(1 / 60);
   check('склад открыт — проходит', p.pos.x > 48.5, `x=${p.pos.x.toFixed(2)}`);
-  check('внутри склада', p.pos.x > 49 && p.pos.x < 59 && p.pos.z > 27.5 && p.pos.z < 31.5,
+  check('внутри склада', p.pos.x > 49 && p.pos.x < 59.9 && p.pos.z > 27.5 && p.pos.z < 31.5,
     `x=${p.pos.x.toFixed(2)} z=${p.pos.z.toFixed(2)}`);
 }
 

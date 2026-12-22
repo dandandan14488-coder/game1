@@ -204,10 +204,31 @@ const views = [
   { n: 'r16_close_side', p: [30.9, 1.55, 50.6], t: [30, 1.5, 52] },
   { n: 'r17_playercam', player: true },
   { n: 'r18_playercam_fp', player: true, fp: true },
+  { n: 'd1_stair_lk3', p: [6, 1.4, 22.5], t: [6, 1.8, 16] },
+  { n: 'd2_stair_lk3_side', p: [13.5, 1.6, 17], t: [0.5, 1.8, 17] },
+  { n: 'd3_stair_gl', p: [29, 1.4, 23.5], t: [29, 2.2, 29.5] },
+  { n: 'd4_wc_med', p: [14, 1.6, 36.5], t: [2, 1.3, 36.5] },
+  { n: 'd5_wc_in', p: [10.5, 1.6, 36.8], t: [1, 1.3, 36.8] },
+  { n: 'd6_med_in', p: [10.5, 1.6, 33.8], t: [1, 1.3, 33.8] },
+  { n: 'd7_door_sklad', p: [45.5, 1.6, 29.5], t: [51, 1.3, 29.5] },
+  { n: 'd8_door_server', p: [14.5, 5.2, 33.5], t: [9, 4.9, 33.5] },
+  { n: 'd9_foye_up', p: [30, 1.2, 30], t: [30, 3.4, 32] },
+  { n: 'd10_lk3u_up', p: [5.5, 5.0, 17], t: [5.5, 6.9, 17] },
+  { n: 'd11_sklad_open', p: [44.6, 1.7, 25.6], t: [49, 1.3, 30.5], open: 'sklad' },
+  { n: 'd12_main_open', p: [27.2, 1.7, 33.4], t: [31.5, 1.2, 38.6], open: 'main' },
+  { n: 'd13_server_open', p: [15.4, 5.2, 37.2], t: [9.5, 4.8, 32.6], open: 'server' },
 ];
 fs.mkdirSync('shots', { recursive: true });
 const player = new Player(world);
 for (const v of views) {
+  if (v.open) {
+    const dr = world.doors.find((d) => d.id === v.open);
+    if (dr) {
+      dr.open = true;
+      if (dr.collider) dr.collider.active = false;
+      for (const lf of dr.leaves) lf.g.rotation.y = lf.t;
+    }
+  }
   if (v.player) {
     player.fp = !!v.fp;
     player.updateCamera(cam);
