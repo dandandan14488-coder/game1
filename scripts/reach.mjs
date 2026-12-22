@@ -148,8 +148,11 @@ const g1 = buildGrid(false);
 const s1 = bfs(g1, START.pos[0], START.pos[2]);
 console.log(`  достижимо клеток: ${s1.reduce((a, b) => a + b, 0)} / ${g1.free.reduce((a, b) => a + b, 0)}`);
 for (const it of world.interactables) {
-  if (it.type !== 'key' && it.type !== 'note') continue;
-  check(`${it.type === 'key' ? 'ключ' : 'записка'} ${it.id} достижим(а)`, reachable(g1, s1, it));
+  if (it.type === 'key' || it.type === 'note') {
+    check(`${it.type === 'key' ? 'ключ' : 'записка'} ${it.id} достижим(а)`, reachable(g1, s1, it));
+  } else if (it.type === 'door') {
+    check(`дверь ${it.door.id} достижима`, reachable(g1, s1, it));
+  }
 }
 
 console.log('--- проходимость (запертые двери открыты) ---');
